@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#3b6fb8">
+  <title>Степной всадник</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0e1622; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #game { position: relative; overflow: hidden; background: #8fb3df; }
+    #game canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font: 600 18px/1.2 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #0008; }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <canvas id="bg"></canvas>
+    <canvas id="ground"></canvas>
+    <canvas id="fg"></canvas>
+    <div id="loading">Загрузка…</div>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

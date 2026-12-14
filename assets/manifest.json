@@ -1,0 +1,120 @@
+{
+ "mountains": {
+  "w": 2172,
+  "h": 360
+ },
+ "plants": [
+  {
+   "file": "plants/s1-1-grass.webp",
+   "kind": "grass",
+   "h": 0.85,
+   "w": 445,
+   "px": 320
+  },
+  {
+   "file": "plants/s1-2-grass.webp",
+   "kind": "grass",
+   "h": 0.85,
+   "w": 403,
+   "px": 320
+  },
+  {
+   "file": "plants/s1-3-grass.webp",
+   "kind": "grass",
+   "h": 0.85,
+   "w": 413,
+   "px": 320
+  },
+  {
+   "file": "plants/s1-4-shrub.webp",
+   "kind": "shrub",
+   "h": 0.75,
+   "w": 452,
+   "px": 296
+  },
+  {
+   "file": "plants/s1-5-sage.webp",
+   "kind": "sage",
+   "h": 0.6,
+   "w": 460,
+   "px": 273
+  },
+  {
+   "file": "plants/s1-6-drybush.webp",
+   "kind": "drybush",
+   "h": 0.7,
+   "w": 423,
+   "px": 299
+  },
+  {
+   "file": "plants/s1-7-flowers.webp",
+   "kind": "flowers",
+   "h": 0.35,
+   "w": 420,
+   "px": 260
+  },
+  {
+   "file": "plants/s1-8-tulips.webp",
+   "kind": "tulips",
+   "h": 0.4,
+   "w": 398,
+   "px": 266
+  },
+  {
+   "file": "plants/s2-1-grass.webp",
+   "kind": "grass",
+   "h": 0.85,
+   "w": 465,
+   "px": 320
+  },
+  {
+   "file": "plants/s2-2-grass.webp",
+   "kind": "grass",
+   "h": 0.85,
+   "w": 390,
+   "px": 320
+  },
+  {
+   "file": "plants/s2-3-grass.webp",
+   "kind": "grass",
+   "h": 0.85,
+   "w": 452,
+   "px": 320
+  },
+  {
+   "file": "plants/s2-4-shrub.webp",
+   "kind": "shrub",
+   "h": 0.75,
+   "w": 448,
+   "px": 253
+  },
+  {
+   "file": "plants/s2-5-sage.webp",
+   "kind": "sage",
+   "h": 0.6,
+   "w": 392,
+   "px": 258
+  },
+  {
+   "file": "plants/s2-6-drybush.webp",
+   "kind": "drybush",
+   "h": 0.7,
+   "w": 434,
+   "px": 287
+  },
+  {
+   "file": "plants/s2-7-flowers.webp",
+   "kind": "flowers",
+   "h": 0.35,
+   "w": 366,
+   "px": 262
+  },
+  {
+   "file": "plants/s2-8-tulips.webp",
+   "kind": "tulips",
+   "h": 0.4,
+   "w": 356,
+   "px": 272
+  }
+ ]
+}
