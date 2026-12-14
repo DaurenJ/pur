@@ -23,6 +23,7 @@ const root = document.getElementById('game');
 const bg = document.getElementById('bg');
 const glc = document.getElementById('ground');
 const fg = document.getElementById('fg');
+const rc = document.getElementById('rider');
 const bctx = bg.getContext('2d');
 const fctx = fg.getContext('2d');
 
@@ -79,7 +80,7 @@ const shadow = (() => {
 })();
 
 const ground = createGround(glc, grassTex);
-const rider = createRider({ straight: riderStraight, left: riderLeft }, manifest.rider);
+const rider = createRider(rc, { straight: riderStraight, left: riderLeft }, manifest.rider);
 document.getElementById('loading').remove();
 
 // ---------- размеры: вертикальный экран 9:16 ----------
@@ -94,7 +95,7 @@ function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   W = Math.round(cw * dpr);
   H = Math.round(ch * dpr);
-  for (const c of [bg, glc, fg]) { c.width = W; c.height = H; }
+  for (const c of [bg, glc, fg, rc]) { c.width = W; c.height = H; }
 }
 window.addEventListener('resize', resize);
 resize();
@@ -133,7 +134,7 @@ function spawnCloud(c, anywhere) {
 }
 for (let i = 0; i < CFG.clouds; i++) clouds.push(spawnCloud({}, true));
 
-// ---------- управление (пока для проверки поворотов; кнопки — на этапе 4) ----------
+// ---------- управление (повороты пока выключены: RIDER.steering в rider.js) ----------
 // Клавиатура: ← →  или A D. Телефон: держать палец на левой / правой половине экрана.
 const keys = { l: false, r: false };
 const touches = new Map();
@@ -286,7 +287,8 @@ function frame(now) {
     blur: CFG.speed * CFG.blur, fog: CFG.fog,
   });
   drawPlants(horizon, focal);
-  rider.draw(fctx, W, H, st.camX, focal, dpr);
+  rider.drawDust(fctx, dt, H);
+  rider.render(W, H, st.camX, focal);
 }
 requestAnimationFrame(frame);
 

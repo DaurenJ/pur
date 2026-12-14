@@ -77,7 +77,7 @@ void main() {
 
   // дымка к горизонту
   float fog = 1.0 - exp(-z / 170.0);
-  fog = max(fog, smoothstep(6.0, 0.0, dy) * 0.9);
+  fog = max(fog, (1.0 - smoothstep(0.0, 6.0, dy)) * 0.9);
   c = mix(c, uFog, fog * 0.9);
 
   gl_FragColor = vec4(c, 1.0);
@@ -102,6 +102,7 @@ export function createGround(canvas, image) {
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
   gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
   gl.useProgram(prog);
 
   const buf = gl.createBuffer();
