@@ -1,5 +1,6 @@
 // Этап 1: сцена — небо, горы, степь, проносящиеся мимо растения.
 import { createGround } from './ground.js';
+import { createRider, RIDER } from './rider.js';
 
 // ---------- настройки сцены ----------
 const CFG = {
@@ -34,7 +35,9 @@ const loadImg = (src) => new Promise((ok, fail) => {
 });
 
 const manifest = await fetch('assets/manifest.json').then((r) => r.json());
-const [skyGrad, mountains, grassTex, ...rest] = await Promise.all([
+const [riderStraight, riderLeft, skyGrad, mountains, grassTex, ...rest] = await Promise.all([
+  loadImg('assets/' + manifest.rider.straight),
+  loadImg('assets/' + manifest.rider.left),
   loadImg('assets/sky-gradient.png'),
   loadImg('assets/mountains.webp'),
   loadImg('assets/grass.jpg'),
@@ -76,6 +79,7 @@ const shadow = (() => {
 })();
 
 const ground = createGround(glc, grassTex);
+const rider = createRider({ straight: riderStraight, left: riderLeft }, manifest.rider);
 document.getElementById('loading').remove();
 
 // ---------- размеры: вертикальный экран 9:16 ----------
@@ -128,6 +132,31 @@ function spawnCloud(c, anywhere) {
   return c;
 }
 for (let i = 0; i < CFG.clouds; i++) clouds.push(spawnCloud({}, true));
+
+// ---------- управление (пока для проверки поворотов; кнопки — на этапе 4) ----------
+// Клавиатура: ← →  или A D. Телефон: держать палец на левой / правой половине экрана.
+const keys = { l: false, r: false };
+const touches = new Map();
+addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'ф') keys.l = true;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'в') keys.r = true;
+});
+addEventListener('keyup', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'ф') keys.l = false;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'в') keys.r = false;
+});
+const sideOf = (e) => {
+  const r = root.getBoundingClientRect();
+  return e.clientX - r.left < r.width / 2 ? -1 : 1;
+};
+root.addEventListener('pointerdown', (e) => { touches.set(e.pointerId, sideOf(e)); e.preventDefault(); });
+root.addEventListener('pointermove', (e) => { if (touches.has(e.pointerId)) touches.set(e.pointerId, sideOf(e)); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(ev, (e) => touches.delete(e.pointerId));
+function steerInput() {
+  let v = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+  for (const s of touches.values()) v += s;
+  return Math.max(-1, Math.min(1, v));
+}
 
 // ---------- состояние ----------
 const st = { travel: 0, time: 0, camX: 0 };
@@ -242,11 +271,12 @@ function frame(now) {
   st.time += dt;
   st.travel += CFG.speed * dt;
   for (const k of clouds) k.z -= CFG.speed * CFG.cloudSpeed * dt;
-  // временно, пока нет лошади: камера плавно гуляет вбок, чтобы был виден объём
-  st.camX = Math.sin(st.time * 0.22) * 1.8;
+  rider.update(dt, steerInput());
+  // камера догоняет всадника с небольшой задержкой — в повороте он смещается по экрану
+  st.camX += (rider.st.x - st.camX) * Math.min(1, dt * RIDER.camFollow);
 
-  // покачивание в такт галопу (~2.2 шага в секунду)
-  const bob = Math.sin(st.time * Math.PI * 2 * 2.2) * H * 0.0025;
+  // камера чуть покачивается в такт галопу (слабее всадника)
+  const bob = Math.sin(rider.st.phase - 0.6) * H * 0.002;
   const horizon = H * CFG.horizon + bob;
   const focal = H * CFG.focal;
 
@@ -256,8 +286,9 @@ function frame(now) {
     blur: CFG.speed * CFG.blur, fog: CFG.fog,
   });
   drawPlants(horizon, focal);
+  rider.draw(fctx, W, H, st.camX, focal, dpr);
 }
 requestAnimationFrame(frame);
 
 // для отладки и проверки в браузере
-window.__scene = { CFG, st };
+window.__scene = { CFG, st, rider, keys };

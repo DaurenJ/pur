@@ -178,10 +178,52 @@ def plants():
     return manifest
 
 
+# ---------- всадник: убрать белый фон, обе картинки в одной рамке ----------
+# Правый поворот в игре — зеркало левого.
+RIDER = {"straight": "rider-straight.jpg", "left": "rider-left.jpg"}
+
+
+def cut_white(path):
+    im = np.asarray(Image.open(SRC / path).convert("RGB")).astype(np.float32)
+    minc = im.min(2)
+    # «ядро» — сплошная фигура без тонких краёв: там полностью непрозрачно
+    core = minc < 205
+    core = ndimage.binary_erosion(core, iterations=5)
+    # на краях и в тонких прядях гривы прозрачность по «белизне»
+    a = np.clip((250 - minc) / 110, 0, 1)
+    a = np.maximum(a, core.astype(np.float32))
+    a[a < 0.04] = 0
+    # «развести» цвет с белым фоном, чтобы не было светлой каймы
+    a3 = np.maximum(a, 0.05)[:, :, None]
+    col = np.clip((im - (1 - a3) * 255) / a3, 0, 255)
+    return np.dstack([col, a[:, :, None] * 255]).astype(np.uint8)
+
+
+def rider():
+    (OUT / "rider").mkdir(exist_ok=True)
+    imgs = {k: cut_white(v) for k, v in RIDER.items()}
+    # общая рамка, чтобы кадры совпадали при смене
+    ys, xs = np.where(np.any([im[:, :, 3] > 10 for im in imgs.values()], axis=0))
+    x0, x1, y0 = xs.min() - 4, xs.max() + 5, max(0, ys.min() - 4)
+    info = {}
+    for k, im in imgs.items():
+        crop = Image.fromarray(im[y0:, x0:x1], "RGBA")
+        crop = crop.resize((round(crop.width * 0.75), round(crop.height * 0.75)), Image.LANCZOS)
+        crop.save(OUT / "rider" / f"{k}.webp", quality=88, method=4)
+        info[k] = f"rider/{k}.webp"
+    info["w"], info["h"] = crop.width, crop.height
+    # центр всадника по горизонтали (доля ширины) — по картинке «прямо»
+    a = imgs["straight"][y0:, x0:x1, 3].astype(np.float32)
+    cols = a.sum(0)
+    info["cx"] = float((cols * np.arange(len(cols))).sum() / cols.sum() / len(cols))
+    return info
+
+
 if __name__ == "__main__":
     c = sky()
     m = mountains()
     grass()
     p = plants()
-    (OUT / "manifest.json").write_text(json.dumps({"mountains": m, "clouds": c, "plants": p}, ensure_ascii=False, indent=1))
+    r = rider()
+    (OUT / "manifest.json").write_text(json.dumps({"mountains": m, "clouds": c, "plants": p, "rider": r}, ensure_ascii=False, indent=1))
     print("облаков:", len(c), "| горы", m, "| растений:", len(p))

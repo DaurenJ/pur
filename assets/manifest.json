@@ -183,5 +183,12 @@
    "w": 356,
    "px": 272
   }
- ]
+ ],
+ "rider": {
+  "straight": "rider/straight.webp",
+  "left": "rider/left.webp",
+  "w": 530,
+  "h": 655,
+  "cx": 0.5250704008790443
+ }
 }
