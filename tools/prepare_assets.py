@@ -16,11 +16,53 @@ OUT = ROOT / "assets"
 (OUT / "plants").mkdir(parents=True, exist_ok=True)
 
 
-# ---------- небо ----------
+# ---------- небо: отделить облака от чистого неба ----------
+# Чистое небо -> градиент (assets/sky-gradient.png, 1 px в ширину),
+# облака -> отдельные спрайты (assets/clouds/*.webp), которые в игре
+# летят в 3D и медленно надвигаются на камеру.
 def sky():
-    im = Image.open(SRC / "sky.png").convert("RGB")
-    im = im.resize((2048, 768), Image.LANCZOS)
-    im.save(OUT / "sky.jpg", quality=86)
+    (OUT / "clouds").mkdir(exist_ok=True)
+    for f in (OUT / "clouds").glob("*.webp"):
+        f.unlink()
+    im = np.asarray(Image.open(SRC / "sky.png").convert("RGB").resize((2048, 768), Image.LANCZOS)).astype(np.float32)
+    h, w, _ = im.shape
+    R = im[:, :, 0]
+    bgR = np.percentile(R, 15, axis=1)
+    alpha = np.clip((R - bgR[:, None] - 14) / np.maximum(235 - bgR, 25)[:, None], 0, 1)
+    # убрать солнце (его рисуем в игре отдельно)
+    yy, xx = np.mgrid[0:h, 0:w]
+    sun = np.hypot(xx - 66, yy - 52)
+    alpha *= np.clip((sun - 150) / 170, 0, 1)
+    # облака, обрезанные краем картинки, плавно растворяем к краю
+    edge = np.minimum(np.minimum(xx, w - 1 - xx), yy).astype(np.float32)
+    alpha *= np.clip(edge / 90, 0, 1)
+
+    # цвет чистого неба по строкам — медиана пикселей без облаков
+    clear = np.zeros((h, 3), np.float32)
+    for y in range(h):
+        m = alpha[y] < 0.04
+        clear[y] = np.median(im[y][m], axis=0) if m.sum() > 20 else clear[y - 1]
+    clear = ndimage.uniform_filter1d(clear, size=25, axis=0, mode="nearest")
+    Image.fromarray(clear[:, None, :].clip(0, 255).astype(np.uint8), "RGB").save(OUT / "sky-gradient.png")
+
+    # «развести» цвет облака с фоном: C = (P - (1-a)*bg) / a
+    a3 = np.maximum(alpha, 0.06)[:, :, None]
+    col = (im - (1 - a3) * clear[:, None, :]) / a3
+    col = np.clip(col, 0, 255)
+
+    lab, n = ndimage.label(ndimage.binary_dilation(alpha > 0.2, iterations=4))
+    out = []
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        own = lab[sl] == i + 1
+        if own.sum() < 3000:
+            continue
+        own = ndimage.binary_dilation(own, iterations=3)
+        a = alpha[sl] * own
+        rgba = np.dstack([col[sl], a[:, :, None] * 255]).astype(np.uint8)
+        name = f"c{len(out) + 1}.webp"
+        Image.fromarray(rgba, "RGBA").save(OUT / "clouds" / name, quality=82, method=4)
+        out.append({"file": f"clouds/{name}", "w": rgba.shape[1], "h": rgba.shape[0]})
+    return out
 
 
 # ---------- горы: убрать белый фон над хребтом и пустоту снизу ----------
@@ -137,9 +179,9 @@ def plants():
 
 
 if __name__ == "__main__":
-    sky()
+    c = sky()
     m = mountains()
     grass()
     p = plants()
-    (OUT / "manifest.json").write_text(json.dumps({"mountains": m, "plants": p}, ensure_ascii=False, indent=1))
-    print("горы", m, "| растений:", len(p))
+    (OUT / "manifest.json").write_text(json.dumps({"mountains": m, "clouds": c, "plants": p}, ensure_ascii=False, indent=1))
+    print("облаков:", len(c), "| горы", m, "| растений:", len(p))

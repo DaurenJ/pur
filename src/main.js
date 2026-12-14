@@ -12,6 +12,10 @@ const CFG = {
   plants: 300,      // сколько растений одновременно
   plantDepth: 95,   // до какой дальности, м
   plantSide: 24,    // разброс в стороны, м
+  clouds: 20,       // облаков одновременно
+  cloudAlt: 220,    // высота облаков, м
+  cloudSpeed: 1.5,  // во сколько раз облака «плывут» быстрее нас (для заметного движения)
+  cloudFar: 2300,   // откуда появляются (из-за гор), м
 };
 
 const root = document.getElementById('game');
@@ -30,12 +34,15 @@ const loadImg = (src) => new Promise((ok, fail) => {
 });
 
 const manifest = await fetch('assets/manifest.json').then((r) => r.json());
-const [sky, mountains, grassTex, ...plantImgs] = await Promise.all([
-  loadImg('assets/sky.jpg'),
+const [skyGrad, mountains, grassTex, ...rest] = await Promise.all([
+  loadImg('assets/sky-gradient.png'),
   loadImg('assets/mountains.webp'),
   loadImg('assets/grass.jpg'),
   ...manifest.plants.map((p) => loadImg('assets/' + p.file)),
+  ...manifest.clouds.map((c) => loadImg('assets/' + c.file)),
 ]);
+const plantImgs = rest.slice(0, manifest.plants.length);
+const cloudImgs = rest.slice(manifest.plants.length);
 // Для каждого растения заранее «запекаем» смазанную копию — её показываем,
 // когда растение проносится совсем близко (как на фото с выдержкой).
 function bakeMotionBlur(img) {
@@ -108,6 +115,20 @@ function spawn(p, travel, camX, anywhere) {
 }
 for (let i = 0; i < CFG.plants; i++) plants.push(spawn({}, 0, 0, true));
 
+// ---------- облака ----------
+// Облака — плоские картинки на высоте cloudAlt. Они надвигаются на камеру,
+// поднимаются по экрану и растут, пока не уйдут за верхний край.
+const clouds = [];
+function spawnCloud(c, anywhere) {
+  c.img = cloudImgs[(Math.random() * cloudImgs.length) | 0];
+  c.z = anywhere ? rnd(450, CFG.cloudFar) : CFG.cloudFar + rnd(0, 300);
+  c.x = rnd(-520, 520);
+  c.wm = c.img.width * rnd(0.6, 0.95); // ширина облака в метрах
+  c.flip = Math.random() < 0.5;
+  return c;
+}
+for (let i = 0; i < CFG.clouds; i++) clouds.push(spawnCloud({}, true));
+
 // ---------- состояние ----------
 const st = { travel: 0, time: 0, camX: 0 };
 let paused = false, last = performance.now();
@@ -116,11 +137,20 @@ document.addEventListener('visibilitychange', () => { paused = document.hidden; 
 // ---------- рисование ----------
 function drawBackground(horizon) {
   const c = bctx;
-  // небо: прижато нижним краем к горизонту, заполняет верх
-  const sh = Math.max(horizon + H * 0.02, W * sky.height / sky.width);
-  const sw = sh * sky.width / sky.height;
-  const sx = (W - sw) / 2 - st.camX * 0.4 * dpr;
-  c.drawImage(sky, sx, horizon + H * 0.02 - sh, sw, sh);
+  // чистое небо: градиент, нижний край у горизонта
+  c.drawImage(skyGrad, 0, 0, W, horizon + H * 0.02);
+
+  // солнце за левым верхним краем кадра — видно только мягкое свечение
+  const sx = -W * 0.08, sy = -H * 0.04, sr = H * 0.32;
+  const sun = c.createRadialGradient(sx, sy, 0, sx, sy, sr);
+  sun.addColorStop(0, 'rgba(255,253,240,0.9)');
+  sun.addColorStop(0.25, 'rgba(255,250,230,0.38)');
+  sun.addColorStop(0.6, 'rgba(255,250,230,0.1)');
+  sun.addColorStop(1, 'rgba(255,250,230,0)');
+  c.fillStyle = sun;
+  c.fillRect(0, 0, W, horizon);
+
+  drawClouds(horizon, H * CFG.focal);
 
   // горы: подножие стоит на горизонте
   const mh = H * 0.115;
@@ -136,6 +166,27 @@ function drawBackground(horizon) {
   grd.addColorStop(1, `rgba(${r},${g},${b},0.85)`);
   c.fillStyle = grd;
   c.fillRect(0, horizon - mh * 0.75, W, mh * 0.75 + 3);
+}
+
+function drawClouds(horizon, focal) {
+  const c = bctx;
+  clouds.sort((a, b) => b.z - a.z);
+  for (const k of clouds) {
+    const base = horizon - (CFG.cloudAlt - CFG.camH) * focal / k.z; // нижний край облака
+    const wpx = k.wm * focal / k.z;
+    const hpx = wpx * k.img.height / k.img.width;
+    if (base + hpx * 0.1 < 0) { spawnCloud(k, false); continue; } // ушло за верх экрана
+    const gx = W / 2 + (k.x - st.camX) * focal / k.z;
+    if (gx + wpx / 2 < 0 || gx - wpx / 2 > W) continue;
+    // плавно проявляется вдали и чуть тает в дымке у горизонта
+    c.globalAlpha = Math.min(1, (CFG.cloudFar + 300 - k.z) / 500) * (0.55 + 0.45 * Math.min(1, 900 / k.z));
+    c.save();
+    c.translate(gx, base);
+    if (k.flip) c.scale(-1, 1);
+    c.drawImage(k.img, -wpx / 2, -hpx * 0.9, wpx, hpx);
+    c.restore();
+  }
+  c.globalAlpha = 1;
 }
 
 function drawPlants(horizon, focal) {
@@ -190,6 +241,7 @@ function frame(now) {
 
   st.time += dt;
   st.travel += CFG.speed * dt;
+  for (const k of clouds) k.z -= CFG.speed * CFG.cloudSpeed * dt;
   // временно, пока нет лошади: камера плавно гуляет вбок, чтобы был виден объём
   st.camX = Math.sin(st.time * 0.22) * 1.8;
 

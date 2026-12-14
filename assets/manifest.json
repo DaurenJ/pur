@@ -3,6 +3,73 @@
   "w": 2172,
   "h": 360
  },
+ "clouds": [
+  {
+   "file": "clouds/c1.webp",
+   "w": 603,
+   "h": 250
+  },
+  {
+   "file": "clouds/c2.webp",
+   "w": 505,
+   "h": 263
+  },
+  {
+   "file": "clouds/c3.webp",
+   "w": 664,
+   "h": 381
+  },
+  {
+   "file": "clouds/c4.webp",
+   "w": 896,
+   "h": 234
+  },
+  {
+   "file": "clouds/c5.webp",
+   "w": 210,
+   "h": 65
+  },
+  {
+   "file": "clouds/c6.webp",
+   "w": 513,
+   "h": 155
+  },
+  {
+   "file": "clouds/c7.webp",
+   "w": 820,
+   "h": 232
+  },
+  {
+   "file": "clouds/c8.webp",
+   "w": 282,
+   "h": 74
+  },
+  {
+   "file": "clouds/c9.webp",
+   "w": 342,
+   "h": 167
+  },
+  {
+   "file": "clouds/c10.webp",
+   "w": 858,
+   "h": 165
+  },
+  {
+   "file": "clouds/c11.webp",
+   "w": 204,
+   "h": 48
+  },
+  {
+   "file": "clouds/c12.webp",
+   "w": 372,
+   "h": 71
+  },
+  {
+   "file": "clouds/c13.webp",
+   "w": 378,
+   "h": 82
+  }
+ ],
  "plants": [
   {
    "file": "plants/s1-1-grass.webp",
