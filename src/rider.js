@@ -6,6 +6,7 @@
 // пока выключены (RIDER.steering = false).
 
 export const RIDER = {
+  show: false,      // показывать всадника с лошадью (сейчас скрыт)
   steering: false,  // повороты (временно выключены)
   height: 0.40,     // высота картинки на экране, доля высоты экрана
   overhang: 0.035,  // насколько низ уходит за нижний край (запас на подскоки)
@@ -147,6 +148,11 @@ export function createRider(canvas, images, info) {
   let anchor = { x: 0, y: 0, ws: 0 };
 
   function render(W, H, camX, focal) {
+    if (!RIDER.show) {
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      return;
+    }
     const hs = H * RIDER.height;
     const ws = hs * info.w / info.h;
     const p = st.phase;
@@ -186,6 +192,7 @@ export function createRider(canvas, images, info) {
   const dust = [];
   let acc = 0;
   function drawDust(c, dt, H) {
+    if (!RIDER.show) return;
     // клубы вылетают при каждом ударе копыт — гуще в момент толчка
     const beat = 0.5 + 0.5 * Math.sin(st.phase - 0.4);
     acc += dt * 50 * beat;
